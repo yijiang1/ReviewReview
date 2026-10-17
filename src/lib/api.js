@@ -1,3 +1,5 @@
+import { parseProviderResponse } from './evidence.js';
+
 // ── Provider + Model configuration ────────────────────────────────────────────
 export const MODELS = {
   anthropic: [
@@ -123,7 +125,8 @@ export const PROVIDERS = {
 const PROVIDER_STORAGE_KEY = 'rr_provider';
 
 export function getSelectedProvider() {
-  return localStorage.getItem(PROVIDER_STORAGE_KEY) || 'anthropic';
+  const provider = localStorage.getItem(PROVIDER_STORAGE_KEY);
+  return PROVIDERS[provider] ? provider : 'anthropic';
 }
 export function setSelectedProvider(id) {
   localStorage.setItem(PROVIDER_STORAGE_KEY, id);
@@ -165,6 +168,7 @@ async function fetchAnthropic(userPrompt, systemPrompt, apiKey, model, useSearch
 
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: AbortSignal.timeout(180000),
     headers: {
       'Content-Type': 'application/json',
       'x-api-key': apiKey,
@@ -178,7 +182,7 @@ async function fetchAnthropic(userPrompt, systemPrompt, apiKey, model, useSearch
     throw new Error(e.error?.message || `Anthropic API error ${r.status}`);
   }
   const data = await r.json();
-  return data.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
+  return parseProviderResponse('anthropic', data);
 }
 
 // ── OpenAI ─────────────────────────────────────────────────────────────────
@@ -192,6 +196,7 @@ async function fetchOpenAI(userPrompt, systemPrompt, apiKey, model, useSearch, m
     };
     const r = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
+      signal: AbortSignal.timeout(180000),
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify(body),
     });
@@ -200,11 +205,7 @@ async function fetchOpenAI(userPrompt, systemPrompt, apiKey, model, useSearch, m
       throw new Error(e.error?.message || `OpenAI API error ${r.status}`);
     }
     const data = await r.json();
-    return (data.output || [])
-      .flatMap(item => item.content || [])
-      .filter(c => c.type === 'output_text')
-      .map(c => c.text)
-      .join('\n');
+    return parseProviderResponse('openai', data);
   } else {
     const messages = [];
     if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
@@ -213,6 +214,7 @@ async function fetchOpenAI(userPrompt, systemPrompt, apiKey, model, useSearch, m
     const body = { model, max_tokens: maxTokens, messages };
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
+      signal: AbortSignal.timeout(180000),
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify(body),
     });
@@ -221,7 +223,7 @@ async function fetchOpenAI(userPrompt, systemPrompt, apiKey, model, useSearch, m
       throw new Error(e.error?.message || `OpenAI API error ${r.status}`);
     }
     const data = await r.json();
-    return data.choices?.[0]?.message?.content || '';
+    return parseProviderResponse('openai', data);
   }
 }
 
@@ -238,6 +240,7 @@ async function fetchGemini(userPrompt, systemPrompt, apiKey, model, useSearch, m
 
   const r = await fetch(url, {
     method: 'POST',
+    signal: AbortSignal.timeout(180000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
@@ -246,10 +249,7 @@ async function fetchGemini(userPrompt, systemPrompt, apiKey, model, useSearch, m
     throw new Error(e.error?.message || `Gemini API error ${r.status}`);
   }
   const data = await r.json();
-  return (data.candidates?.[0]?.content?.parts || [])
-    .filter(p => p.text)
-    .map(p => p.text)
-    .join('\n');
+  return parseProviderResponse('gemini', data);
 }
 
 // ── Unified call ───────────────────────────────────────────────────────────

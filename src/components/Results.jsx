@@ -1,22 +1,26 @@
 import {
-  GraduationCap, FlaskConical, Building2, Users, FileText,
+  GraduationCap, Building2, Users, FileText,
   Share2, Quote, CheckCircle2, RotateCcw, MapPin,
-  Award, BookOpen, AlertTriangle, Download
+  Award, AlertTriangle, Download
 } from 'lucide-react';
 import { Badge, Chip, Label, Ring, Card, Divider } from './UI.jsx';
+import { FindingEvidence, EvidenceAudit, Sources } from './Evidence.jsx';
 
 // ── Helpers ───────────────────────────────────────────────
 function coiBadge(verdict) {
-  if (verdict === 'No Conflict')   return 'green';
+  if (verdict === 'No Conflict Found') return 'green';
+  if (verdict === 'Unknown') return 'amber';
   if (verdict === 'Minor Concern') return 'amber';
   return 'red';
 }
 function expBadge(verdict) {
+  if (verdict === 'Unknown' || verdict === 'Not assessed') return 'amber';
   if (verdict === 'Excellent Match' || verdict === 'Good Match') return 'green';
   if (verdict === 'Partial Match') return 'amber';
   return 'red';
 }
 function recBadge(rec) {
+  if (rec === 'Needs Verification') return 'amber';
   if (rec === 'Highly Recommended' || rec === 'Recommended') return 'green';
   if (rec === 'Conditionally Recommended') return 'amber';
   return 'red';
@@ -34,48 +38,16 @@ const CONNECTION_META = {
 };
 
 // ── Timeline ──────────────────────────────────────────────
-function ProfileTimeline({ profile }) {
-  const entries = [];
-
-  if (profile.phd_institution) {
-    entries.push({
-      period: profile.phd_year || 'PhD',
-      place: profile.phd_institution,
-      detail: profile.phd_advisor ? `Advisor: ${profile.phd_advisor}` : null,
-      Icon: GraduationCap,
-    });
-  }
-  (profile.postdoc_institutions || []).forEach(p => {
-    entries.push({
-      period: 'Postdoc',
-      place: p.institution,
-      detail: p.supervisor ? `Supervisor: ${p.supervisor}` : null,
-      Icon: FlaskConical,
-    });
-  });
-  (profile.career_history || []).forEach(e => {
-    entries.push({
-      period: e.years || '',
-      place: e.institution,
-      detail: e.role,
-      Icon: Building2,
-    });
-  });
-
-  if (!entries.length) return null;
-
+function ProfileTimeline({ profile, sources }) {
   return (
     <div>
       <Label>Academic history</Label>
       <div className="timeline">
-        {entries.map((e, i) => (
-          <div key={i} className="timeline-item">
-            <div className="timeline-dot">
-              <e.Icon size={9} />
-            </div>
-            <p style={{ margin: '0 0 1px', fontSize: 13, fontWeight: 500 }}>{e.place}</p>
-            {e.detail && <p style={{ margin: '0 0 1px', fontSize: 11, color: 'var(--text-secondary)' }}>{e.detail}</p>}
-            {e.period && <p style={{ margin: 0, fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{e.period}</p>}
+        {(profile.background || []).map((entry, index) => (
+          <div key={index} className="timeline-item">
+            <div className="timeline-dot"><GraduationCap size={9} /></div>
+            <p style={{ fontSize: 12, lineHeight: 1.7 }}>{entry.description}</p>
+            <FindingEvidence finding={entry} sources={sources} />
           </div>
         ))}
       </div>
@@ -84,14 +56,15 @@ function ProfileTimeline({ profile }) {
 }
 
 // ── Connections ───────────────────────────────────────────
-function ConnectionsList({ connections }) {
+function ConnectionsList({ connections, sources }) {
   if (!connections?.length) return null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {connections.map((c, i) => {
         const meta = CONNECTION_META[c.type] || { Icon: Share2, level: 'amber' };
-        const { Icon, level } = meta;
+        const { Icon } = meta;
+        const level = c.source_ids?.length ? meta.level : 'amber';
         return (
           <div key={i} className={`connection-item ${level}`}>
             <Icon size={16} style={{
@@ -104,6 +77,7 @@ function ConnectionsList({ connections }) {
                 color: level === 'red' ? 'var(--red-fg)' : level === 'amber' ? 'var(--amber-fg)' : level === 'info' ? 'var(--info-fg)' : 'var(--green-fg)',
               }}>{c.type}</p>
               <p style={{ margin: 0, fontSize: 12, lineHeight: 1.6, color: 'var(--text-primary)' }}>{c.description}</p>
+              <FindingEvidence finding={c} sources={sources} />
               {c.with_author && (
                 <p style={{ margin: '3px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>
                   With: {c.with_author}
@@ -158,9 +132,11 @@ export function Results({ result, onReset }) {
               </p>
             )}
           </div>
-          <Ring value={result.overall_score ?? 0} label="Overall" />
+          <Ring value={result.overall_score} label="Overall" />
         </div>
       </Card>
+
+      <EvidenceAudit result={result} />
 
       {/* ── Score cards ─── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
@@ -172,7 +148,7 @@ export function Results({ result, onReset }) {
               <Label>Conflict of interest</Label>
               <Badge text={coi.verdict || 'Unknown'} color={coiBadge(coi.verdict)} />
             </div>
-            <Ring value={coi.score ?? 0} label="COI level" />
+            <Ring value={coi.score} label="COI level" />
           </div>
           <p style={{ margin: '0 0 10px', fontSize: 13, lineHeight: 1.75, color: 'var(--text-secondary)' }}>
             {coi.explanation}
@@ -180,7 +156,10 @@ export function Results({ result, onReset }) {
           {(coi.findings || []).map((f, i) => (
             <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
               <AlertTriangle size={11} style={{ color: 'var(--amber-fg)', flexShrink: 0, marginTop: 3 }} />
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>{f}</span>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                {f.description}
+                <FindingEvidence finding={f} sources={result.sources} />
+              </div>
             </div>
           ))}
         </Card>
@@ -192,11 +171,17 @@ export function Results({ result, onReset }) {
               <Label>Expertise match</Label>
               <Badge text={exp.verdict || 'Unknown'} color={expBadge(exp.verdict)} />
             </div>
-            <Ring value={exp.score ?? 0} label="Match score" />
+            <Ring value={exp.score} label="Match score" />
           </div>
           <p style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.75, color: 'var(--text-secondary)' }}>
             {exp.explanation}
           </p>
+          {(exp.findings || []).map((finding, i) => (
+            <div className="expertise-finding" key={i}>
+              <p>{finding.description}</p>
+              <FindingEvidence finding={finding} sources={result.sources} />
+            </div>
+          ))}
           {(exp.paper_topics || []).length > 0 && (
             <div style={{ marginBottom: 8 }}>
               <Label>Paper topics</Label>
@@ -213,7 +198,7 @@ export function Results({ result, onReset }) {
       </div>
 
       {/* ── Reviewer background ─── */}
-      {(rv.phd_institution || rv.postdoc_institutions?.length || rv.career_history?.length) && (
+      {rv.background?.length > 0 && (
         <Card style={{ marginBottom: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
             <div style={{ flex: 1 }}>
@@ -237,7 +222,7 @@ export function Results({ result, onReset }) {
             )}
           </div>
           <Divider />
-          <ProfileTimeline profile={rv} />
+          <ProfileTimeline profile={rv} sources={result.sources} />
         </Card>
       )}
 
@@ -248,7 +233,7 @@ export function Results({ result, onReset }) {
           <p style={{ margin: '2px 0 12px', fontSize: 13, color: 'var(--text-secondary)' }}>
             Connections found between <strong style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{result.reviewer_name}</strong> and the paper's authors.
           </p>
-          <ConnectionsList connections={connections} />
+          <ConnectionsList connections={connections} sources={result.sources} />
         </Card>
       )}
 
@@ -293,8 +278,10 @@ export function Results({ result, onReset }) {
         </Card>
       )}
 
+      <Sources sources={result.sources} searchSuggestions={result.search_suggestions} />
+
       {/* ── Actions ─── */}
-      <div className="no-print" style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
+      <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
         <button className="btn btn-primary" onClick={handlePrint} style={{ gap: 8 }}>
           <Download size={14} /> Save as PDF
         </button>

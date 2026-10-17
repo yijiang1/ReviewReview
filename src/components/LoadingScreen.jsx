@@ -1,13 +1,9 @@
 import { CheckCircle, Loader2, Clock } from 'lucide-react';
 
 const STEPS = [
-  { id: 'extract',    label: 'Extracting paper content',       sub: 'Reading title, authors, and abstract' },
-  { id: 'parse_authors', label: 'Identifying paper authors',   sub: 'Parsing names from paper text' },
-  { id: 'publications',label: 'Fetching publication records',  sub: 'Querying OpenAlex for baseline impact metrics' },
+  { id: 'publications',label: 'Fetching publication records',  sub: 'Using the reviewer profile confirmed by the editor' },
   { id: 'research',   label: 'Researching reviewer background', sub: 'Academic history, affiliations, publications' },
-  { id: 'authors',    label: 'Investigating paper authors',     sub: 'PhD trees, career history, institutions' },
-  { id: 'connections',label: 'Mapping academic connections',    sub: 'Checking co-authorship, mentorship, overlap' },
-  { id: 'evaluate',   label: 'Generating evaluation',          sub: 'COI analysis, expertise scoring, recommendation' },
+  { id: 'evaluate',   label: 'Validating the evaluation',          sub: 'Checking sources, scores, and recommendation rules' },
 ];
 
 export function LoadingScreen({ currentStep, statusMsg }) {

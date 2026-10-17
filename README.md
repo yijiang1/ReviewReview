@@ -15,8 +15,8 @@ Too often, subtle conflicts of interest slip through the cracks—hidden co-auth
 By combining the reasoning capabilities of large language models with real-time web search and open bibliometric data (via OpenAlex), ReviewReview acts as an expert academic genealogy investigator. 
 
 In seconds, it can:
-1. **Verify True Expertise:** By pulling a reviewer's exact, recent publication record directly from OpenAlex and mapping their abstract concepts against the submitted paper.
-2. **Uncover Hidden Conflicts:** By mapping the academic tree—checking for shared PhD advisors, postdoc supervisors, co-authorships, and institutional overlap between the reviewer and every author on the paper.
+1. **Assess Expertise:** By pulling an editor-confirmed reviewer's recent publication record directly from OpenAlex and mapping their abstract concepts against the submitted paper.
+2. **Investigate Potential Conflicts:** By researching the academic tree—checking for shared PhD advisors, postdoc supervisors, co-authorships, and institutional overlap between the reviewer and every author on the paper.
 3. **Ensure Integrity:** By providing a clear, structured score and recommendation to the journal editor, empowering them to make confident, unbiased decisions.
 
 Our goal is to protect the integrity of the scientific process by ensuring that every paper is reviewed by the right person, for the right reasons.
@@ -25,11 +25,32 @@ Our goal is to protect the integrity of the scientific process by ensuring that 
 
 ## How to use locally
 
-ReviewReview is designed as a secure, local-first application. All API keys are stored securely in your browser and never sent to a central server.
+ReviewReview runs locally in your browser. API keys are persisted in browser localStorage and sent directly to the selected provider, without a ReviewReview backend. localStorage is not encrypted storage. Manuscript excerpts are sent to your selected AI provider for analysis; researcher names and public academic context are used for web research.
 
 1. Clone the repository
 2. Install dependencies: `npm install`
 3. Run the application: `npm run dev`
 4. Open the local link in your browser.
-5. In the settings panel, securely enter an API key for Anthropic, OpenAI, or Google Gemini.
-6. Upload a paper PDF and enter a candidate reviewer's name to begin the evaluation.
+5. In the settings panel, enter an API key for Anthropic, OpenAI, or Google Gemini.
+6. Upload a paper PDF or paste text, then enter the candidate reviewer's full name and optionally their affiliation. You can supply the complete author list (one per line) instead of relying on extraction.
+7. Click **Find and confirm researchers**. Check the manuscript title and complete author list, inspect profile links, and explicitly select an OpenAlex profile or **Identity unresolved** for each person. Use **Edit paper or author list** to correct omissions or names. No profile is selected automatically.
+8. Check whether the reviewer is a manuscript author, confirm the roster, and continue. A shared confirmed OpenAlex ID or editor-confirmed authorship stops the evaluation with a self-review rejection.
+9. Review linked evidence, per-author investigation coverage, AI confidence, and limitations before using the recommendation. **Save as PDF** opens the browser print dialog; the report includes source URLs.
+
+## Evidence and scoring
+
+The report retains citation metadata from Anthropic, OpenAI, and Gemini, along with publications retrieved for the editor-confirmed reviewer. Each relationship and expertise finding references the retrieved source registry; invented source IDs are removed and flagged. **Source linked** means a source was cited, not that the claim has been independently verified. AI confidence describes the model's interpretation.
+
+Scores are validated as finite numbers from 0 to 10 or `null` when unknown. The app derives verdicts and recommendations in code. A validated conflict score of 7 or higher forces **Not Recommended** with an overall score at most 3. An unresolved identity, uncertain manuscript authorship, incomplete author investigation, missing citations, or unknown score prevents an endorsement and produces **Needs Verification**. Unknown scores display as a dash, not zero. Expertise is assessed through relevant publications and methods, without comparing citation counts, h-index, prestige, or career stage against the authors.
+
+PDF extraction covers the first 20 pages; AI manuscript input is limited to 60,000 characters. Check the complete roster, and add missing authors manually. Truncated AI output and malformed reports produce explicit errors. OpenAlex lookup failures are shown during confirmation, and publication/search failures are included as report limitations.
+
+## Development checks
+
+- `npm test` runs regression tests with mocked provider and OpenAlex responses; it does not make paid AI calls.
+- `npm run lint` checks JavaScript and React code.
+- `npm run build` creates the production bundle.
+
+Live provider/model availability and account permissions still need checking with your own keys. Automated tests establish application behavior, not the factual accuracy of AI research.
+
+Citation handling follows the [official OpenAI web search documentation](https://developers.openai.com/api/docs/guides/tools-web-search), [Anthropic web search documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool), and [Gemini grounding documentation](https://ai.google.dev/gemini-api/docs/generate-content/google-search).

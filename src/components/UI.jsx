@@ -29,7 +29,8 @@ export function Card({ children, style, className = '', accent = false }) {
 // ── Score Ring ────────────────────────────────────────────
 export function Ring({ value, max = 10, label }) {
   const r = 30, cx = 40, cy = 40, circ = 2 * Math.PI * r;
-  const pct = Math.min(Math.max(value / max, 0), 1);
+  const known = typeof value === 'number' && Number.isFinite(value);
+  const pct = known ? Math.min(Math.max(value / max, 0), 1) : 0;
   const dash = pct * circ;
 
   const ringColor =
@@ -51,7 +52,7 @@ export function Ring({ value, max = 10, label }) {
             style={{ filter: `drop-shadow(0 0 6px ${ringColor}60)` }}
           />
         )}
-        <text x={cx} y={cy + 6} textAnchor="middle" fontSize="18" fontWeight="600" fill="var(--text-primary)">{value}</text>
+        <text x={cx} y={cy + 6} textAnchor="middle" fontSize="18" fontWeight="600" fill="var(--text-primary)">{known ? value : '—'}</text>
       </svg>
       <span className="score-ring-label">{label}</span>
     </div>

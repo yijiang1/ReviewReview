@@ -41,6 +41,7 @@ export function PdfUploader({ paperText, setPaperText, disabled }) {
   const fileInputRef = useRef(null);
 
   const processFile = useCallback(async (file) => {
+    if (disabled || extracting) return;
     if (!file || file.type !== 'application/pdf') {
       setError('Please upload a PDF file.');
       return;
@@ -51,6 +52,7 @@ export function PdfUploader({ paperText, setPaperText, disabled }) {
     }
 
     setError('');
+    setPaperText('');
     setExtracting(true);
     setFileName(file.name);
 
@@ -71,7 +73,7 @@ export function PdfUploader({ paperText, setPaperText, disabled }) {
     } finally {
       setExtracting(false);
     }
-  }, [setPaperText]);
+  }, [setPaperText, disabled, extracting]);
 
   const handleDrop = useCallback((e) => {
     e.preventDefault();
@@ -131,7 +133,7 @@ export function PdfUploader({ paperText, setPaperText, disabled }) {
               onDrop={handleDrop}
               role="button"
               tabIndex={disabled ? -1 : 0}
-              onKeyDown={e => e.key === 'Enter' && fileInputRef.current?.click()}
+              onKeyDown={e => !disabled && e.key === 'Enter' && fileInputRef.current?.click()}
               aria-label="Upload PDF"
             >
               <div className="upload-icon">
@@ -184,6 +186,7 @@ export function PdfUploader({ paperText, setPaperText, disabled }) {
                 <button
                   className="btn btn-ghost"
                   onClick={handleClear}
+                  disabled={disabled}
                   style={{ padding: 6, flexShrink: 0 }}
                   aria-label="Remove file"
                 >

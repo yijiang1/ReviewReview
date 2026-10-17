@@ -1,48 +1,35 @@
 // ── OpenAlex API Helper ──────────────────────────────────────────────────
 
 /**
- * Search for an author by name on OpenAlex and return the most relevant profile.
+ * Return candidates for editor confirmation. Never assume the first result is
+ * the correct person, even for apparently unique names.
  */
-export async function fetchAuthorProfile(reviewerName) {
-  try {
-    const url = `https://api.openalex.org/authors?search=${encodeURIComponent(reviewerName)}`;
-    // Using a generic polite mailto (OpenAlex recommends this for faster, more reliable API access)
-    const res = await fetch(url, { headers: { 'User-Agent': 'mailto:hello@reviewreview.local' } });
-    
-    if (!res.ok) return null;
-    const data = await res.json();
-    
-    if (data.results && data.results.length > 0) {
-      // Return the top result
-      return data.results[0];
-    }
-    return null;
-  } catch (e) {
-    console.error("OpenAlex author fetch failed:", e);
-    return null;
-  }
+export async function searchAuthorProfiles(name) {
+  const url = `https://api.openalex.org/authors?search=${encodeURIComponent(name)}&per_page=5`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`OpenAlex lookup failed (${res.status}). You can continue with an unresolved identity.`);
+  const data = await res.json();
+  if (!Array.isArray(data.results)) throw new Error('OpenAlex returned an unexpected profile response. Mark the identity unresolved or try again.');
+  return data.results.filter(p => p && /^https:\/\/openalex\.org\/A\d+$/.test(p.id) && typeof p.display_name === 'string').map(p => ({
+    ...p,
+    last_known_institutions: Array.isArray(p.last_known_institutions) ? p.last_known_institutions.filter(i => typeof i?.display_name === 'string') : [],
+  }));
 }
 
 /**
  * Fetch the most recent publications for a given OpenAlex author ID.
  */
 export async function fetchAuthorWorks(authorId, maxWorks = 10) {
-  try {
-    // OpenAlex IDs are often returned as full URLs (e.g., https://openalex.org/A123456)
-    const idMatch = authorId.match(/A\d+/);
-    if (!idMatch) return [];
-    
-    const id = idMatch[0];
-    const url = `https://api.openalex.org/works?filter=author.id:${id}&sort=publication_year:desc&per-page=${maxWorks}`;
-    const res = await fetch(url, { headers: { 'User-Agent': 'mailto:hello@reviewreview.local' } });
-    
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data.results || [];
-  } catch (e) {
-    console.error("OpenAlex works fetch failed:", e);
-    return [];
-  }
+  // OpenAlex IDs are often returned as full URLs (e.g., https://openalex.org/A123456)
+  const idMatch = authorId.match(/^(?:https:\/\/openalex\.org\/)?(A\d+)$/);
+  if (!idMatch) throw new Error('Invalid OpenAlex author ID.');
+  const id = idMatch[1];
+  const url = `https://api.openalex.org/works?filter=author.id:${id}&sort=publication_year:desc&per_page=${maxWorks}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`OpenAlex publication lookup failed (${res.status}).`);
+  const data = await res.json();
+  if (!Array.isArray(data.results)) throw new Error('OpenAlex returned an unexpected publication response.');
+  return data.results.filter(w => w && typeof w === 'object');
 }
 
 /**
@@ -57,7 +44,7 @@ export function formatWorksForPrompt(works) {
     const citations = w.cited_by_count || 0;
     
     // Extract top 5 relevant concepts/keywords
-    const concepts = (w.concepts || [])
+    const concepts = [...(w.concepts || [])]
       .sort((a, b) => b.score - a.score)
       .slice(0, 5)
       .map(c => c.display_name)
@@ -76,6 +63,7 @@ export function formatWorksForPrompt(works) {
     }
     
     return `[Paper ${i+1}] ${title} (${year})
+Source: ${w.doi || w.id}
 Citations: ${citations}
 Keywords: ${concepts}
 Abstract: ${abstract}`;
@@ -83,15 +71,8 @@ Abstract: ${abstract}`;
 }
 
 /**
- * Format the author's quantitative impact metrics into a string for the prompt.
+ * Display affiliations so editors can distinguish namesakes.
  */
-export function formatAuthorMetrics(authorProfile) {
-  if (!authorProfile) return "Metrics unavailable.";
-  
-  const citations = authorProfile.cited_by_count || 0;
-  const hIndex = authorProfile.summary_stats?.h_index || 0;
-  const i10Index = authorProfile.summary_stats?.i10_index || 0;
-  const papers = authorProfile.works_count || 0;
-  
-  return `h-index: ${hIndex} | Citations: ${citations.toLocaleString()} | i10-index: ${i10Index} | Papers: ${papers.toLocaleString()}`;
+export function profileAffiliations(profile) {
+  return (profile?.last_known_institutions || []).map(i => i.display_name).join('; ') || 'Affiliation unavailable';
 }
