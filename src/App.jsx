@@ -24,7 +24,7 @@ function Header({ onOpenSettings }) {
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <a href="/" className="logo">
+        <a href={import.meta.env.BASE_URL} className="logo">
           Review<span>Review</span>
         </a>
         <button

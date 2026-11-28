@@ -65,3 +65,13 @@ PDF extraction covers the first 20 pages; AI manuscript input is limited to 60,0
 Live provider/model availability and account permissions still need checking with your own keys. Automated tests establish application behavior, not the factual accuracy of AI research.
 
 Citation handling follows the [official OpenAI web search documentation](https://developers.openai.com/api/docs/guides/tools-web-search), [Anthropic web search documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool), and [Gemini grounding documentation](https://ai.google.dev/gemini-api/docs/generate-content/google-search).
+
+## GitHub Pages hosting
+
+Website: https://yijiang1.github.io/ReviewReview/
+
+The workflow in `.github/workflows/pages.yml` runs tests, lint, and the production build on each push to `main`, then publishes `dist` to GitHub Pages. The repository Pages source must be **GitHub Actions**. The workflow can also be run manually from Actions.
+
+`npm run build:pages` builds with the `/ReviewReview/` URL base. The logo uses Vite’s base URL so navigation stays inside the hosted project. Local development still uses `npm run dev` at `/`.
+
+Hosting is static: each visitor supplies their own provider key in Settings. No shared API key is included in the build or deployment workflow. Live provider access and research accuracy still require separate validation.
