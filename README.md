@@ -1,6 +1,17 @@
 # ReviewReview
 
-**AI-powered reviewer suitability analysis for scientific journals.**
+**Trace scientific ideas to early sources, and assess reviewer suitability.**
+
+## Idea Origins MVP
+
+The default **Trace an Idea** tab accepts a specific scientific claim, your meaning of origin (term, statement, demonstration, or formalization), and optional field or scope boundaries. Add an API key in Settings, then run the trace. The existing reviewer evaluation remains available in its own tab.
+
+Each trace makes three provider calls: a web-assisted origin search, a second web-assisted search for earlier predecessors and competing claims, then a structured synthesis. Results include a chronological timeline, AI evidence paraphrases, citation links, reported date context, research gaps, and JSON export. Inputs are limited to 3,000 characters for the claim and 500 for boundaries. Reports stay in memory until reload; export JSON to retain a copy.
+
+This MVP finds **research leads**, not proven priority. Citation IDs are checked against provider-returned metadata; the app does not independently retrieve and verify full texts, publication dates, passages, or citation chains. Search traversal is performed by the selected model, not a deterministic bibliography crawler. Unknown dates remain undated, unsupported leads are labeled, and absolute first-occurrence claims are not established. Existing provider/model availability must be checked with your account; model access or search errors are shown in the form.
+
+Validation: mocked pipeline and data-validation tests cover origin tracing; no paid live-provider research was used during implementation.
+
 
 ## The Mission
 

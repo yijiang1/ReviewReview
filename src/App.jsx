@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { OriginTracer } from './components/OriginTracer.jsx';
 import {
   Settings, UserSearch, Lightbulb, Gamepad2,
   ArrowRight, AlertTriangle, KeyRound, User
@@ -43,6 +44,7 @@ function Header({ onOpenSettings }) {
 
 // ── Tabs ──────────────────────────────────────────────────
 const TABS = [
+  { id: 'origins', label: 'Trace an Idea', Icon: Lightbulb, available: true },
   { id: 'evaluate', label: 'Evaluate Reviewer', Icon: UserSearch, available: true },
   { id: 'suggest',  label: 'Suggest Reviewers', Icon: Lightbulb, available: false },
   { id: 'game',     label: 'AI or Human?',       Icon: Gamepad2,  available: false },
@@ -297,7 +299,7 @@ function ComingSoon({ icon: Icon, title, description }) {
 
 // ── Root App ──────────────────────────────────────────────
 export default function App() {
-  const [activeTab, setActiveTab] = useState('evaluate');
+  const [activeTab, setActiveTab] = useState('origins');
   const [showSettings, setShowSettings] = useState(false);
 
   return (
@@ -308,11 +310,10 @@ export default function App() {
         {/* Hero */}
         <div className="hero">
           <h1 className="hero-title">
-            Who reviews <span>the reviewer?</span>
+            {activeTab === 'origins' ? <>Where did the <span>idea begin?</span></> : <>Who reviews <span>the reviewer?</span></>}
           </h1>
           <p className="hero-subtitle">
-            AI-powered reviewer suitability analysis for scientific journals — check conflicts of interest,
-            expertise match, and academic connections instantly.
+            {activeTab === 'origins' ? 'Trace a scientific idea through early sources, competing claims, and the evidence behind them.' : 'AI-powered reviewer suitability analysis for scientific journals — check conflicts of interest, expertise match, and academic connections.'}
           </p>
         </div>
 
@@ -320,6 +321,7 @@ export default function App() {
         <TabBar activeTab={activeTab} onTabChange={setActiveTab} />
 
         {/* Tab content */}
+        <div hidden={activeTab !== 'origins'}><OriginTracer onOpenSettings={() => setShowSettings(true)} /></div>
         {activeTab === 'evaluate' && <EvaluateTab />}
 
         {activeTab === 'suggest' && (
