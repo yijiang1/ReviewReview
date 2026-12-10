@@ -61,7 +61,7 @@ export function ApiKeyModal({ onClose }) {
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box" style={{ maxWidth: 540 }}>
+      <div className="modal-box" role="dialog" aria-modal="true" aria-labelledby="api-settings-title" style={{ maxWidth: 540 }}>
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
@@ -73,13 +73,13 @@ export function ApiKeyModal({ onClose }) {
               <KeyRound size={17} style={{ color: 'var(--accent-500)' }} />
             </div>
             <div>
-              <h3 style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>API Settings</h3>
+              <h3 id="api-settings-title" style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>API Settings</h3>
               <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
                 {keyCount === 0 ? 'No keys saved' : `${keyCount} provider${keyCount > 1 ? 's' : ''} configured`}
               </p>
             </div>
           </div>
-          <button className="btn btn-ghost" onClick={onClose}><X size={17} /></button>
+          <button className="btn btn-ghost" onClick={onClose} aria-label="Close settings"><X size={17} /></button>
         </div>
 
         {/* Provider tabs */}
@@ -222,7 +222,7 @@ export function ApiKeyModal({ onClose }) {
             <button className="btn btn-danger" onClick={handleClear} style={{ fontSize: 12, padding: '8px 14px' }}>Clear</button>
           )}
           <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" onClick={handleSave} disabled={!currentValid}>
+          <button className="btn btn-primary" onClick={handleSave} disabled={currentKey.trim() !== '' && !currentValid}>
             {saved ? <><CheckCircle size={14} /> Saved!</> : `Use ${prov.label}`}
           </button>
         </div>

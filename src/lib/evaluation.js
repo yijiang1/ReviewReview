@@ -1,9 +1,17 @@
 import { isConfirmedSelfReview } from './identity.js';
 
 export function parseJsonResponse(text) {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   try {
-    return JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+    return JSON.parse(cleaned);
   } catch {
+    // Models sometimes wrap the JSON object in a sentence or a fenced block
+    // after some prose. Fall back to the outermost {...} span.
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { /* fall through */ }
+    }
     throw new Error('The AI returned invalid or incomplete JSON. Please try again.');
   }
 }

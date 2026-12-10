@@ -59,6 +59,7 @@ function TabBar({ activeTab, onTabChange }) {
           id={`tab-${tab.id}`}
           role="tab"
           aria-selected={activeTab === tab.id}
+          aria-disabled={!tab.available || undefined}
           className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
           onClick={() => tab.available && onTabChange(tab.id)}
           style={{ opacity: tab.available ? 1 : 0.55, cursor: tab.available ? 'pointer' : 'default' }}
@@ -322,7 +323,8 @@ export default function App() {
 
         {/* Tab content */}
         <div hidden={activeTab !== 'origins'}><OriginTracer onOpenSettings={() => setShowSettings(true)} /></div>
-        {activeTab === 'evaluate' && <EvaluateTab />}
+        {/* Keep both tools mounted so switching tabs never discards a run in progress. */}
+        <div hidden={activeTab !== 'evaluate'}><EvaluateTab /></div>
 
         {activeTab === 'suggest' && (
           <ComingSoon

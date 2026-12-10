@@ -43,12 +43,13 @@ export function formatWorksForPrompt(works) {
     const year = w.publication_year || "Unknown Year";
     const citations = w.cited_by_count || 0;
     
-    // Extract top 5 relevant concepts/keywords
-    const concepts = [...(w.concepts || [])]
-      .sort((a, b) => b.score - a.score)
+    // Extract top 5 keywords. OpenAlex is replacing `concepts` with `topics`,
+    // so prefer topics and fall back to concepts for older records.
+    const concepts = [...(w.topics?.length ? w.topics : w.concepts || [])]
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
       .slice(0, 5)
       .map(c => c.display_name)
-      .join(', ');
+      .join(', ') || 'None listed';
       
     // Reconstruct abstract from inverted index
     let abstract = "No abstract available.";

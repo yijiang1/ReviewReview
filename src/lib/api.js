@@ -229,7 +229,8 @@ async function fetchOpenAI(userPrompt, systemPrompt, apiKey, model, useSearch, m
 
 // ── Gemini ─────────────────────────────────────────────────────────────────
 async function fetchGemini(userPrompt, systemPrompt, apiKey, model, useSearch, maxTokens) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  // Send the key in a header so it doesn't appear in URLs, logs or history.
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const body = {
     contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
@@ -241,7 +242,7 @@ async function fetchGemini(userPrompt, systemPrompt, apiKey, model, useSearch, m
   const r = await fetch(url, {
     method: 'POST',
     signal: AbortSignal.timeout(180000),
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify(body),
   });
   if (!r.ok) {

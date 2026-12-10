@@ -42,7 +42,8 @@ export function PdfUploader({ paperText, setPaperText, disabled }) {
 
   const processFile = useCallback(async (file) => {
     if (disabled || extracting) return;
-    if (!file || file.type !== 'application/pdf') {
+    const isPdf = file && (file.type === 'application/pdf' || (!file.type && /\.pdf$/i.test(file.name)));
+    if (!isPdf) {
       setError('Please upload a PDF file.');
       return;
     }
