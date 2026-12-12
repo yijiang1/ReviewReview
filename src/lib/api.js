@@ -1,67 +1,88 @@
 import { parseProviderResponse } from './evidence.js';
 
 // ── Provider + Model configuration ────────────────────────────────────────────
+// Model IDs and list prices (USD) checked against each provider's own docs on
+// 2026-12-12. Search costs are per 1,000 search calls. Re-check these when a
+// provider retires a model; a stored choice that is no longer listed falls
+// back to the first model for that provider.
 export const MODELS = {
   anthropic: [
     {
-      id: 'claude-sonnet-4-20250514',
-      label: 'Claude Sonnet 4',
+      id: 'claude-opus-5-5',
+      label: 'Claude Opus 5.5',
       tag: 'Best quality',
-      inputPer1M: 3.00,
-      outputPer1M: 15.00,
+      inputPer1M: 4.00,
+      outputPer1M: 20.00,
       searchCostPer1K: 10.00,
     },
     {
-      id: 'claude-haiku-3-5-20241022',
-      label: 'Claude Haiku 3.5',
+      id: 'claude-sonnet-5-5',
+      label: 'Claude Sonnet 5.5',
+      tag: 'Balanced',
+      inputPer1M: 2.00,
+      outputPer1M: 10.00,
+      searchCostPer1K: 10.00,
+    },
+    {
+      id: 'claude-haiku-5-5',
+      label: 'Claude Haiku 5.5',
       tag: 'Faster & cheaper',
-      inputPer1M: 0.80,
-      outputPer1M: 4.00,
+      inputPer1M: 0.10,
+      outputPer1M: 0.50,
       searchCostPer1K: 10.00,
     },
   ],
   openai: [
     {
-      id: 'gpt-4o',
-      label: 'GPT-4o',
+      id: 'gpt-6.3-astra',
+      label: 'GPT-6.3 Astra',
       tag: 'Best quality',
-      inputPer1M: 2.50,
-      outputPer1M: 10.00,
-      searchCostPer1K: 25.00,
+      inputPer1M: 8.00,
+      outputPer1M: 40.00,
+      searchCostPer1K: 10.00,
     },
     {
-      id: 'gpt-4o-mini',
-      label: 'GPT-4o mini',
+      id: 'gpt-6.1-terra',
+      label: 'GPT-6.1 Terra',
       tag: 'Faster & cheaper',
-      inputPer1M: 0.15,
-      outputPer1M: 0.60,
-      searchCostPer1K: 25.00,
+      inputPer1M: 1.00,
+      outputPer1M: 5.00,
+      searchCostPer1K: 10.00,
+    },
+    {
+      id: 'gpt-6-luna',
+      label: 'GPT-6 Luna',
+      tag: 'Budget option',
+      inputPer1M: 0.10,
+      outputPer1M: 0.50,
+      searchCostPer1K: 10.00,
     },
   ],
   gemini: [
     {
-      id: 'gemini-2.5-pro-preview-05-06',
-      label: 'Gemini 2.5 Pro',
+      id: 'gemini-4-carbon',
+      label: 'Gemini 4 Carbon',
       tag: 'Best quality',
-      inputPer1M: 1.25,
-      outputPer1M: 10.00,
-      searchCostPer1K: 35.00,
+      inputPer1M: 4.00,
+      outputPer1M: 20.00,
+      searchCostPer1K: 14.00, // after 5,000 free searches a month
     },
     {
-      id: 'gemini-2.0-flash',
-      label: 'Gemini 2.0 Flash',
+      id: 'gemini-3.8-flash',
+      label: 'Gemini 3.8 Flash',
       tag: 'Fast & affordable',
-      inputPer1M: 0.075,
-      outputPer1M: 0.30,
-      searchCostPer1K: 35.00,
+      // Introductory $0.75 / $3.75 ends 2026-12-31; list the standard rate.
+      inputPer1M: 1.50,
+      outputPer1M: 7.50,
+      searchCostPer1K: 14.00,
     },
     {
-      id: 'gemini-1.5-flash',
-      label: 'Gemini 1.5 Flash',
+      id: 'gemini-3.5-flash-lite',
+      label: 'Gemini 3.5 Flash-Lite',
       tag: 'Budget option',
-      inputPer1M: 0.075,
-      outputPer1M: 0.30,
-      searchCostPer1K: 35.00,
+      inputPer1M: 0.30,
+      outputPer1M: 2.50,
+      searchCostPer1K: 14.00,
     },
   ],
 };
@@ -69,8 +90,9 @@ export const MODELS = {
 // Average token usage per run (based on typical paper + prompts)
 // Call 1 (research + search): ~3K input, ~4K output, 1 search request
 // Call 2 (structured eval):   ~6K input, ~2K output
+// Plus roughly 4K of thinking tokens, which are billed as output.
 const AVG_INPUT_TOKENS  = 9_000;
-const AVG_OUTPUT_TOKENS = 6_000;
+const AVG_OUTPUT_TOKENS = 10_000;
 
 export function estimateRunCost(provider, modelId) {
   const model = MODELS[provider]?.find(m => m.id === modelId);
@@ -98,7 +120,7 @@ export const PROVIDERS = {
     validate: k => k.startsWith('sk-ant'),
     docsUrl: 'https://console.anthropic.com/keys',
     docsLabel: 'console.anthropic.com',
-    note: 'Requires claude-sonnet-4 with web search enabled.',
+    note: 'Uses Claude with the web search tool. Web search must be enabled for your API organization.',
   },
   openai: {
     id: 'openai',
@@ -108,7 +130,7 @@ export const PROVIDERS = {
     validate: k => k.startsWith('sk-'),
     docsUrl: 'https://platform.openai.com/api-keys',
     docsLabel: 'platform.openai.com',
-    note: 'Uses the Responses API with web_search_preview.',
+    note: 'Uses the Responses API with the web search tool.',
   },
   gemini: {
     id: 'gemini',
@@ -156,25 +178,39 @@ export function setSelectedModel(provider, modelId) {
   localStorage.setItem(`rr_model_${provider}`, modelId);
 }
 
+// Current models think before answering, and those tokens count toward the
+// output limit. Leave room for thinking so replies aren't cut off.
+const THINKING_HEADROOM = 8000;
+// Thinking plus web search can take several minutes on a long manuscript.
+const REQUEST_TIMEOUT_MS = 600000;
+// Claude Opus and Sonnet can retry a declined request on another model.
+const ANTHROPIC_FALLBACK_MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5']);
+
 // ── Anthropic ──────────────────────────────────────────────────────────────
 async function fetchAnthropic(userPrompt, systemPrompt, apiKey, model, useSearch, maxTokens) {
   const body = {
     model,
-    max_tokens: maxTokens,
+    max_tokens: maxTokens + THINKING_HEADROOM,
+    output_config: { effort: 'medium' },
     messages: [{ role: 'user', content: userPrompt }],
   };
   if (systemPrompt) body.system = systemPrompt;
   if (useSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search' }];
+  const headers = {
+    'Content-Type': 'application/json',
+    'x-api-key': apiKey,
+    'anthropic-version': '2023-06-01',
+    'anthropic-dangerous-direct-browser-access': 'true',
+  };
+  if (ANTHROPIC_FALLBACK_MODELS.has(model)) {
+    headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+    body.fallbacks = 'default';
+  }
 
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    signal: AbortSignal.timeout(180000),
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers,
     body: JSON.stringify(body),
   });
   if (!r.ok) {
@@ -186,45 +222,28 @@ async function fetchAnthropic(userPrompt, systemPrompt, apiKey, model, useSearch
 }
 
 // ── OpenAI ─────────────────────────────────────────────────────────────────
+// Current OpenAI models are reasoning models, so every call uses the
+// Responses API, which also carries web search.
 async function fetchOpenAI(userPrompt, systemPrompt, apiKey, model, useSearch, maxTokens) {
-  if (useSearch) {
-    const body = {
-      model,
-      tools: [{ type: 'web_search_preview' }],
-      input: (systemPrompt ? `${systemPrompt}\n\n` : '') + userPrompt,
-      max_output_tokens: maxTokens,
-    };
-    const r = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      signal: AbortSignal.timeout(180000),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify(body),
-    });
-    if (!r.ok) {
-      const e = await r.json().catch(() => ({}));
-      throw new Error(e.error?.message || `OpenAI API error ${r.status}`);
-    }
-    const data = await r.json();
-    return parseProviderResponse('openai', data);
-  } else {
-    const messages = [];
-    if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
-    messages.push({ role: 'user', content: userPrompt });
-
-    const body = { model, max_tokens: maxTokens, messages };
-    const r = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      signal: AbortSignal.timeout(180000),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify(body),
-    });
-    if (!r.ok) {
-      const e = await r.json().catch(() => ({}));
-      throw new Error(e.error?.message || `OpenAI API error ${r.status}`);
-    }
-    const data = await r.json();
-    return parseProviderResponse('openai', data);
+  const body = {
+    model,
+    input: userPrompt,
+    max_output_tokens: maxTokens + THINKING_HEADROOM,
+  };
+  if (systemPrompt) body.instructions = systemPrompt;
+  if (useSearch) body.tools = [{ type: 'web_search' }];
+  const r = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw new Error(e.error?.message || `OpenAI API error ${r.status}`);
   }
+  const data = await r.json();
+  return parseProviderResponse('openai', data);
 }
 
 // ── Gemini ─────────────────────────────────────────────────────────────────
@@ -234,14 +253,14 @@ async function fetchGemini(userPrompt, systemPrompt, apiKey, model, useSearch, m
 
   const body = {
     contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-    generationConfig: { maxOutputTokens: maxTokens },
+    generationConfig: { maxOutputTokens: maxTokens + THINKING_HEADROOM },
   };
   if (systemPrompt) body.systemInstruction = { parts: [{ text: systemPrompt }] };
   if (useSearch) body.tools = [{ google_search: {} }];
 
   const r = await fetch(url, {
     method: 'POST',
-    signal: AbortSignal.timeout(180000),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify(body),
   });

@@ -27,6 +27,7 @@ export function parseProviderResponse(provider, data) {
   let text = '';
   let searchSuggestions = '';
   if (provider === 'anthropic') {
+    if (data.stop_reason === 'refusal') throw new Error('Claude declined this request. Try rephrasing it or choose another model.');
     if (data.stop_reason === 'max_tokens' || data.stop_reason === 'pause_turn') throw new Error('The AI response was incomplete. Try again with a shorter manuscript or another model.');
     const blocks = (data.content || []).filter(b => b.type === 'text');
     text = blocks.map(b => b.text).join('\n');

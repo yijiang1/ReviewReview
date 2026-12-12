@@ -26,7 +26,7 @@ test('Gemini requests send the API key in a header, not the URL', async () => {
     return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'hi' }] } }] }) };
   };
   try {
-    await callAI({ provider: 'gemini', apiKey: 'secret-key-123', model: 'gemini-2.0-flash', userPrompt: 'x' });
+    await callAI({ provider: 'gemini', apiKey: 'secret-key-123', model: 'gemini-3.8-flash', userPrompt: 'x' });
   } finally {
     globalThis.fetch = original;
   }
