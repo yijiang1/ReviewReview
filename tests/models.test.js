@@ -58,3 +58,22 @@ test('OpenAI calls use the Responses API with instructions and web search', asyn
 test('a Claude refusal produces a clear error', () => {
   assert.throws(() => parseProviderResponse('anthropic', { stop_reason: 'refusal', content: [] }), /declined/);
 });
+
+test('a retired saved model falls back to the cheapest current model', async () => {
+  const { getSelectedModel, cheapestModel } = await import('../src/lib/api.js');
+  const store = new Map();
+  const original = globalThis.localStorage;
+  globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+  try {
+    assert.equal(cheapestModel('anthropic'), 'claude-haiku-5-5');
+    assert.equal(cheapestModel('openai'), 'gpt-6-luna');
+    assert.equal(cheapestModel('gemini'), 'gemini-3.5-flash-lite');
+    store.set('rr_model_anthropic', 'claude-sonnet-4-20250514');
+    assert.equal(getSelectedModel('anthropic'), 'claude-haiku-5-5');
+    store.set('rr_model_openai', 'gpt-6.1-terra');
+    assert.equal(getSelectedModel('openai'), 'gpt-6.1-terra');
+    assert.equal(getSelectedModel('gemini'), 'gemini-4-carbon');
+  } finally {
+    globalThis.localStorage = original;
+  }
+});

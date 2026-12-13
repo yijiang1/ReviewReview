@@ -168,10 +168,21 @@ export function isKeyValid(providerId, key) {
   return PROVIDERS[providerId]?.validate(key) ?? false;
 }
 
+// The provider's lowest-cost model, by estimated cost per run.
+export function cheapestModel(provider) {
+  const models = MODELS[provider] || [];
+  return models.reduce((best, m) =>
+    !best || estimateRunCost(provider, m.id).total < estimateRunCost(provider, best.id).total ? m : best, null)?.id || '';
+}
+
 export function getSelectedModel(provider) {
   const stored = localStorage.getItem(`rr_model_${provider}`);
   // Validate stored model still exists in catalog
   if (stored && MODELS[provider]?.some(m => m.id === stored)) return stored;
+  // A saved model that has been retired moves to the cheapest current model,
+  // so nobody is silently moved to a pricier one. With nothing saved, start
+  // with the first (best quality) model.
+  if (stored) return cheapestModel(provider);
   return MODELS[provider]?.[0]?.id || '';
 }
 export function setSelectedModel(provider, modelId) {
